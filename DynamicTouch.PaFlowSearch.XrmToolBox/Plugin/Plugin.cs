@@ -4,7 +4,7 @@ using System.Reflection;
 using XrmToolBox.Extensibility;
 using XrmToolBox.Extensibility.Interfaces;
 
-namespace DynamicTouch.LookupFlowRuns.XrmToolBox;
+namespace DynamicTouch.PaFlowSearch.XrmToolBox;
 
 [Export(typeof(IXrmToolBoxPlugin))]
 [ExportMetadata("Name", "Power Automate Run History")]
@@ -16,11 +16,11 @@ namespace DynamicTouch.LookupFlowRuns.XrmToolBox;
 [ExportMetadata("BackgroundColor", "SteelBlue")]
 [ExportMetadata("PrimaryFontColor", "White")]
 [ExportMetadata("SecondaryFontColor", "White")]
-public sealed class LookupFlowRunsPlugin : PluginBase
+public sealed class PaFlowSearchPlugin : PluginBase
 {
-    static LookupFlowRunsPlugin()
+    static PaFlowSearchPlugin()
     {
-        var assemblyPath = typeof(LookupFlowRunsPlugin).Assembly.Location;
+        var assemblyPath = typeof(PaFlowSearchPlugin).Assembly.Location;
         var dependencyDirectory = Path.Combine(
             Path.GetDirectoryName(assemblyPath)!,
             Path.GetFileNameWithoutExtension(assemblyPath));
@@ -36,5 +36,5 @@ public sealed class LookupFlowRunsPlugin : PluginBase
     }
 
     public override IXrmToolBoxPluginControl GetControl() =>
-        new LookupFlowRunsControl();
+        new PaFlowSearchControl();
 }

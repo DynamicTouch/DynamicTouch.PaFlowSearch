@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-namespace DynamicTouch.LookupFlowRuns.XrmToolBox;
+namespace DynamicTouch.PaFlowSearch.XrmToolBox;
 
 internal sealed class TriggerOutputFilterPanel : UserControl
 {

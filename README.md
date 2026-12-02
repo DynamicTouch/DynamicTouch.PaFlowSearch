@@ -36,10 +36,10 @@ From a Windows PowerShell terminal with the .NET 10 SDK installed, run:
 The package is written to:
 
 ```text
-artifacts/DynamicTouch.LookupFlowRuns.XrmToolBox.1.0.9.nupkg
+artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.9.nupkg
 ```
 
-For local testing, extract the package and copy its `lib/net48/Plugins` contents into the `Plugins` folder of a separate XrmToolBox installation. Keep the nested `DynamicTouch.LookupFlowRuns.XrmToolBox` dependency folder beside the plugin DLL. Restart XrmToolBox and connect to Dataverse.
+For local testing, extract the package and copy its `lib/net48/Plugins` contents into the `Plugins` folder of a separate XrmToolBox installation. Keep the nested `DynamicTouch.PaFlowSearch.XrmToolBox` dependency folder beside the plugin DLL. Restart XrmToolBox and connect to Dataverse.
 
 In the plugin:
 
@@ -60,13 +60,13 @@ The command-line app uses an interactive browser sign-in. It asks you to select 
 Run it from the repository root:
 
 ```powershell
-dotnet run --project DynamicTouch.LookupFlowRuns
+dotnet run --project DynamicTouch.PaFlowSearch
 ```
 
 You can supply the environment ID and Dataverse URL to skip the environment selection and URL prompts:
 
 ```powershell
-dotnet run --project DynamicTouch.LookupFlowRuns -- --tenant-id <tenant-id> --environment-id <environment-id> --dataverse-url https://<organization>.crm.dynamics.com
+dotnet run --project DynamicTouch.PaFlowSearch -- --tenant-id <tenant-id> --environment-id <environment-id> --dataverse-url https://<organization>.crm.dynamics.com
 ```
 
 The record ID is a GUID. Enter the start and end bounds in your local time, for example `2026-01-01 00:00` and `2026-01-31 23:59`.
@@ -76,13 +76,13 @@ The record ID is a GUID. Enter the start and end bounds in your local time, for 
 Build the projects from the repository root:
 
 ```powershell
-dotnet build DynamicTouch.LookupFlowRuns.slnx --configuration Release
+dotnet build DynamicTouch.PaFlowSearch.slnx --configuration Release
 ```
 
 ## Repository layout
 
-- `DynamicTouch.LookupFlowRuns/` — shared search logic and command-line app.
-- `DynamicTouch.LookupFlowRuns.XrmToolBox/` — XrmToolBox plugin.
+- `DynamicTouch.PaFlowSearch/` — shared search logic and command-line app.
+- `DynamicTouch.PaFlowSearch.XrmToolBox/` — XrmToolBox plugin.
 - `package-xrmtoolbox.ps1` — builds and packages the plugin.
 - `PACKAGING.md` — local package installation and testing notes.
 

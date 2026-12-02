@@ -5,9 +5,9 @@ on:
     branches:
       - main
     paths:
-      - "DynamicTouch.LookupFlowRuns/**"
-      - "DynamicTouch.LookupFlowRuns.XrmToolBox/**"
-      - "DynamicTouch.LookupFlowRuns.XrmToolBox.nuspec"
+      - "DynamicTouch.PaFlowSearch/**"
+      - "DynamicTouch.PaFlowSearch.XrmToolBox/**"
+      - "DynamicTouch.PaFlowSearch.XrmToolBox.nuspec"
       - "package-xrmtoolbox.ps1"
       - "assets/**"
       - ".github/workflows/build-xrmtoolbox-package.yml"

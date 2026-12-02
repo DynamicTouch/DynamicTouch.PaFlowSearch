@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>DynamicTouch.LookupFlowRuns.XrmToolBox</AssemblyName>
-    <RootNamespace>DynamicTouch.LookupFlowRuns.XrmToolBox</RootNamespace>
+    <AssemblyName>DynamicTouch.PaFlowSearch.XrmToolBox</AssemblyName>
+    <RootNamespace>DynamicTouch.PaFlowSearch.XrmToolBox</RootNamespace>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Company>DynamicTouch</Company>
     <Product>Power Automate Run History</Product>
@@ -34,9 +34,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\DynamicTouch.LookupFlowRuns\Compatibility\IsExternalInit.cs"
+    <Compile Include="..\DynamicTouch.PaFlowSearch\Compatibility\IsExternalInit.cs"
              Link="Compatibility\IsExternalInit.cs" />
-    <ProjectReference Include="..\DynamicTouch.LookupFlowRuns\DynamicTouch.LookupFlowRuns.csproj" />
+    <ProjectReference Include="..\DynamicTouch.PaFlowSearch\DynamicTouch.PaFlowSearch.csproj" />
   </ItemGroup>
 
 </Project>

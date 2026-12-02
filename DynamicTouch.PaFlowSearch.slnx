@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DynamicTouch.PaFlowSearch/DynamicTouch.PaFlowSearch.csproj" />
+  <Project Path="DynamicTouch.PaFlowSearch.XrmToolBox/DynamicTouch.PaFlowSearch.XrmToolBox.csproj" />
+</Solution>

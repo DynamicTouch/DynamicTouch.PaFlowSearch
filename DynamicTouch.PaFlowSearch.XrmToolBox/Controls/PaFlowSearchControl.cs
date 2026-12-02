@@ -10,9 +10,9 @@ using System.Windows.Forms;
 using XrmToolBox.Extensibility;
 using XrmToolBox.Extensibility.Args;
 
-namespace DynamicTouch.LookupFlowRuns.XrmToolBox;
+namespace DynamicTouch.PaFlowSearch.XrmToolBox;
 
-public sealed class LookupFlowRunsControl : PluginControlBase
+public sealed class PaFlowSearchControl : PluginControlBase
 {
     private readonly ComboBox _flowPicker = new()
     {
@@ -91,7 +91,7 @@ public sealed class LookupFlowRunsControl : PluginControlBase
 
     private readonly BindingList<PowerAutomateFlowRun> _visibleRuns = [];
 
-    public LookupFlowRunsControl()
+    public PaFlowSearchControl()
     {
         _runsGrid.DataSource = _visibleRuns;
         _runsGrid.CellDoubleClick += OpenRun;

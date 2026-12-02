@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import re
 
-          source = Path("DynamicTouch.LookupFlowRuns/Program.cs")
+          source = Path("DynamicTouch.PaFlowSearch/Program.cs")
           if source.exists():
               text = source.read_text(encoding="utf-8-sig")
               for name in ("defaultTenantId", "defaultEnvironmentId", "defaultDataverseUrl"):
@@ -51,7 +51,7 @@ jobs:
           for commit in history:
               try:
                   content = subprocess.check_output(
-                      ["git", "show", f"{commit}:DynamicTouch.LookupFlowRuns/Program.cs"],
+                      ["git", "show", f"{commit}:DynamicTouch.PaFlowSearch/Program.cs"],
                       stderr=subprocess.DEVNULL,
                   ).decode("utf-8-sig")
               except subprocess.CalledProcessError:

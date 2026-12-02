@@ -6,13 +6,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = $PSScriptRoot
-$pluginProject = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox\DynamicTouch.LookupFlowRuns.XrmToolBox.csproj"
-$nuspecPath = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox.nuspec"
-$buildOutput = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox\bin\$Configuration\net48"
+$pluginProject = Join-Path $repoRoot "DynamicTouch.PaFlowSearch.XrmToolBox\DynamicTouch.PaFlowSearch.XrmToolBox.csproj"
+$nuspecPath = Join-Path $repoRoot "DynamicTouch.PaFlowSearch.XrmToolBox.nuspec"
+$buildOutput = Join-Path $repoRoot "DynamicTouch.PaFlowSearch.XrmToolBox\bin\$Configuration\net48"
 $artifactDirectory = Join-Path $repoRoot "artifacts"
 $stageDirectory = Join-Path $artifactDirectory "xrmtoolbox-package"
 $pluginDirectory = Join-Path $stageDirectory "Plugins"
-$dependencyDirectory = Join-Path $pluginDirectory "DynamicTouch.LookupFlowRuns.XrmToolBox"
+$dependencyDirectory = Join-Path $pluginDirectory "DynamicTouch.PaFlowSearch.XrmToolBox"
 
 dotnet restore $pluginProject
 if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed." }
@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed." }
 dotnet build $pluginProject --configuration $Configuration --framework net48 --no-restore
 if ($LASTEXITCODE -ne 0) { throw "The XrmToolBox project did not build." }
 
-$pluginAssembly = Join-Path $buildOutput "DynamicTouch.LookupFlowRuns.XrmToolBox.dll"
+$pluginAssembly = Join-Path $buildOutput "DynamicTouch.PaFlowSearch.XrmToolBox.dll"
 if (-not (Test-Path $pluginAssembly)) {
     throw "Plugin assembly not found: $pluginAssembly"
 }
@@ -53,12 +53,12 @@ Get-ChildItem $buildOutput -Filter "*.dll" |
                 break
             }
         }
-        $_.Name -ne "DynamicTouch.LookupFlowRuns.XrmToolBox.dll" -and
+        $_.Name -ne "DynamicTouch.PaFlowSearch.XrmToolBox.dll" -and
         -not $isHostAssembly
     } |
     Copy-Item -Destination $dependencyDirectory -Force
 
-$iconSource = Join-Path $repoRoot "assets\lookup-flow-runs.png"
+$iconSource = Join-Path $repoRoot "assets\pa-flow-search.png"
 if (-not (Test-Path $iconSource)) {
     throw "Package icon not found: $iconSource"
 }
