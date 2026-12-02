@@ -88,4 +88,4 @@ dotnet build DynamicTouch.PaFlowSearch.slnx --configuration Release
 
 ## License
 
-This project is distributed under the GNU General Public License v2.0. See [LICENSE](LICENSE).
+This project is released under the MIT License. See [LICENSE](LICENSE).

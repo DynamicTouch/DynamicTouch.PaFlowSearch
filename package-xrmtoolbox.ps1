@@ -64,6 +64,12 @@ if (-not (Test-Path $iconSource)) {
 }
 Copy-Item $iconSource (Join-Path $stageDirectory "icon.png")
 
+$licenseSource = Join-Path $repoRoot "LICENSE"
+if (-not (Test-Path $licenseSource)) {
+    throw "Package license not found: $licenseSource"
+}
+Copy-Item $licenseSource (Join-Path $stageDirectory "LICENSE")
+
 New-Item $artifactDirectory -ItemType Directory -Force | Out-Null
 dotnet pack $pluginProject --configuration $Configuration --no-build --output $artifactDirectory `
     "-p:NuspecFile=$nuspecPath" "-p:NuspecBasePath=$stageDirectory"

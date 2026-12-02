@@ -6,6 +6,8 @@
     <title>Power Automate Run History</title>
     <authors>DynamicTouch</authors>
     <owners>DynamicTouch</owners>
+    <copyright>Copyright (c) 2026 DynamicTouch</copyright>
+    <license type="expression">MIT</license>
     <projectUrl>https://github.com/DynamicTouch/DynamicTouch.PaFlowSearch</projectUrl>
     <iconUrl>https://raw.githubusercontent.com/DynamicTouch/DynamicTouch.PaFlowSearch/main/assets/pa-flow-search.png</iconUrl>
     <icon>icon.png</icon>
@@ -20,6 +22,7 @@
   </metadata>
   <files>
     <file src="icon.png" target="" />
+    <file src="LICENSE" target="" />
     <file src="Plugins\DynamicTouch.PaFlowSearch.XrmToolBox.dll" target="lib\net48\Plugins" />
     <file src="Plugins\DynamicTouch.PaFlowSearch.XrmToolBox\*.dll" target="lib\net48\Plugins\DynamicTouch.PaFlowSearch.XrmToolBox" />
   </files>
