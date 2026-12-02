@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>DynamicTouch.LookupFlowRuns.XrmToolBox</id>
+    <version>1.0.9</version>
+    <title>Power Automate Run History</title>
+    <authors>DynamicTouch</authors>
+    <owners>DynamicTouch</owners>
+    <projectUrl>https://github.com/DynamicTouch/DynamicTouch.LookupFlowRuns</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/DynamicTouch/DynamicTouch.LookupFlowRuns/master/assets/lookup-flow-runs.png</iconUrl>
+    <icon>icon.png</icon>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Find runs of a selected cloud flow within a time range by run start time.</description>
+    <summary>Find flow runs for a Dataverse record.</summary>
+    <releaseNotes>Initial XrmToolBox test package.</releaseNotes>
+    <tags>XrmToolBox Dataverse PowerAutomate FlowRuns</tags>
+    <dependencies>
+      <dependency id="XrmToolBox" version="1.2025.10.74" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="icon.png" target="" />
+    <file src="Plugins\DynamicTouch.LookupFlowRuns.XrmToolBox.dll" target="lib\net48\Plugins" />
+    <file src="Plugins\DynamicTouch.LookupFlowRuns.XrmToolBox\*.dll" target="lib\net48\Plugins\DynamicTouch.LookupFlowRuns.XrmToolBox" />
+  </files>
+</package>

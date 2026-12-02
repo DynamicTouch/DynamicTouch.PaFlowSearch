@@ -1,0 +1,72 @@
+[CmdletBinding()]
+param(
+    [ValidateSet("Debug", "Release")]
+    [string]$Configuration = "Release"
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = $PSScriptRoot
+$pluginProject = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox\DynamicTouch.LookupFlowRuns.XrmToolBox.csproj"
+$nuspecPath = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox.nuspec"
+$buildOutput = Join-Path $repoRoot "DynamicTouch.LookupFlowRuns.XrmToolBox\bin\$Configuration\net48"
+$artifactDirectory = Join-Path $repoRoot "artifacts"
+$stageDirectory = Join-Path $artifactDirectory "xrmtoolbox-package"
+$pluginDirectory = Join-Path $stageDirectory "Plugins"
+$dependencyDirectory = Join-Path $pluginDirectory "DynamicTouch.LookupFlowRuns.XrmToolBox"
+
+dotnet restore $pluginProject
+if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed." }
+
+dotnet build $pluginProject --configuration $Configuration --framework net48 --no-restore
+if ($LASTEXITCODE -ne 0) { throw "The XrmToolBox project did not build." }
+
+$pluginAssembly = Join-Path $buildOutput "DynamicTouch.LookupFlowRuns.XrmToolBox.dll"
+if (-not (Test-Path $pluginAssembly)) {
+    throw "Plugin assembly not found: $pluginAssembly"
+}
+
+if (Test-Path $stageDirectory) {
+    Remove-Item $stageDirectory -Recurse -Force
+}
+New-Item $dependencyDirectory -ItemType Directory -Force | Out-Null
+Copy-Item $pluginAssembly $pluginDirectory
+
+# XrmToolBox supplies its own Dataverse SDK and host assemblies.
+$hostProvidedAssemblies = @(
+    "mscorlib", "netstandard", "System", "System.Core", "System.Data",
+    "System.Drawing", "System.Net", "System.Net.Http", "System.Runtime",
+    "System.Windows.Forms", "System.Xml", "System.Xml.Linq",
+    "System.Configuration", "System.Security", "System.Management",
+    "Microsoft.Xrm.Sdk", "Microsoft.Crm.Sdk.Proxy"
+)
+$hostAssemblyPrefixes = @(
+    "Microsoft.Xrm.Sdk.", "Microsoft.Crm.Sdk.", "Microsoft.CrmSdk.", "Microsoft.Xrm.Tooling.",
+    "XrmToolBox.", "McTools."
+)
+Get-ChildItem $buildOutput -Filter "*.dll" |
+    Where-Object {
+        $candidateName = $_.BaseName
+        $isHostAssembly = $hostProvidedAssemblies -contains $candidateName
+        foreach ($prefix in $hostAssemblyPrefixes) {
+            if ($candidateName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+                $isHostAssembly = $true
+                break
+            }
+        }
+        $_.Name -ne "DynamicTouch.LookupFlowRuns.XrmToolBox.dll" -and
+        -not $isHostAssembly
+    } |
+    Copy-Item -Destination $dependencyDirectory -Force
+
+$iconSource = Join-Path $repoRoot "assets\lookup-flow-runs.png"
+if (-not (Test-Path $iconSource)) {
+    throw "Package icon not found: $iconSource"
+}
+Copy-Item $iconSource (Join-Path $stageDirectory "icon.png")
+
+New-Item $artifactDirectory -ItemType Directory -Force | Out-Null
+dotnet pack $pluginProject --configuration $Configuration --no-build --output $artifactDirectory `
+    "-p:NuspecFile=$nuspecPath" "-p:NuspecBasePath=$stageDirectory"
+if ($LASTEXITCODE -ne 0) { throw "NuGet package creation failed." }
+
+Write-Host "Package created in $artifactDirectory"

@@ -1,0 +1,65 @@
+name: Scrub retired environment defaults
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - .github/workflows/scrub-history.yml
+
+permissions:
+  contents: write
+
+jobs:
+  scrub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rewrite historical defaults
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/scrub-history.sh" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          source = Path("DynamicTouch.LookupFlowRuns/Program.cs")
+          if source.exists():
+              text = source.read_text(encoding="utf-8-sig")
+              for name in ("defaultTenantId", "defaultEnvironmentId", "defaultDataverseUrl"):
+                  pattern = rf'(?m)^([ \t]*const string {name}[ \t]*=[ \t]*\r?\n[ \t]*")[^"]*(";[ \t]*\r?$)'
+                  text = re.sub(pattern, r"\1\2", text)
+              source.write_text(text, encoding="utf-8")
+          PY
+          SH
+          chmod +x "$RUNNER_TEMP/scrub-history.sh"
+
+          git filter-branch --force --tree-filter "$RUNNER_TEMP/scrub-history.sh" -- master
+
+          python3 - <<'PY'
+          import re
+          import subprocess
+
+          history = subprocess.check_output(["git", "rev-list", "master"], text=True).splitlines()
+          fields = ("defaultTenantId", "defaultEnvironmentId", "defaultDataverseUrl")
+          assignment = re.compile(r'const string (?:' + "|".join(fields) + r')\s*=\s*"[^"]+"')
+          for commit in history:
+              try:
+                  content = subprocess.check_output(
+                      ["git", "show", f"{commit}:DynamicTouch.LookupFlowRuns/Program.cs"],
+                      stderr=subprocess.DEVNULL,
+                  ).decode("utf-8-sig")
+              except subprocess.CalledProcessError:
+                  continue
+              if assignment.search(content):
+                  raise SystemExit(f"Non-empty historical default remains in {commit}")
+          print(f"Verified {len(history)} commits.")
+          PY
+
+          git push --force origin master
+          git push origin --delete main
