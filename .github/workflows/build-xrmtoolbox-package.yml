@@ -29,5 +29,5 @@ jobs:
         run: .\package-xrmtoolbox.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: LookupFlowRuns-XrmToolBox
+          name: PaFlowSearch-XrmToolbox
           path: artifacts/*.nupkg
