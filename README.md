@@ -1,91 +1,59 @@
-# Power Automate Flow Run Search
+# Power Automate Run History
 
-Power Automate Flow Run Search helps you find the run of a cloud flow that processed a particular Dataverse record. It includes an XrmToolBox plugin and an interactive command-line application.
+Find runs of a Power Automate cloud flow in a time range, then use trigger output to find the runs you care about. For example, find runs that processed a particular Dataverse record by filtering a trigger field on its GUID.
 
-## Features
+The project includes an XrmToolBox plugin and a command-line app for Windows.
 
-- List cloud flows from the Dataverse environment you are connected to.
-- Search a flow's run history within a local start-time range.
-- In the command-line app, find runs whose trigger output contains a Dataverse record ID.
-- In the XrmToolBox plugin, narrow runs by values in their trigger output. Add one or more field filters using **Contains** or **Equals**; all filters must match.
-- Filter the flow list by flow type in the XrmToolBox plugin.
-- Open a selected run in Power Automate in your browser.
-- Show a progress indicator while the plugin searches.
+## Install the XrmToolBox plugin
 
-## Requirements
+Use XrmToolBox 1.2025.10.74 or newer and a Microsoft work account with access to the Dataverse environment and the Power Automate flows you want to inspect.
 
-- Windows
-- .NET 10 SDK
-- Access to the relevant Dataverse environment and Power Automate flows
-- A Microsoft work account that can authenticate to the Power Automate API
+- **Tool Library** — Once the package is listed, search for **Power Automate Run History** in the XrmToolBox Tool Library and install it.
+- **Local package** — Extract the `.nupkg` as a ZIP file. Copy everything under `lib/net48/Plugins` into the `Plugins` folder of your XrmToolBox storage location. Keep the dependency folder beside the plugin DLL, then restart XrmToolBox. See [Packaging and local testing](PACKAGING.md).
 
-The XrmToolBox plugin targets .NET Framework 4.8 and runs inside XrmToolBox. The command-line application targets .NET 10.
+## Find a flow run
 
-## XrmToolBox plugin
+1. Open **Power Automate Run History** and connect XrmToolBox to the target Dataverse environment. Cloud flows load automatically from the active connection.
+2. Select a **Cloud flow**. Use **Flow type** to narrow the list to **Automated**, **Scheduled**, or **Instant** flows.
+3. Enable **From** and **To**, set both date and time values, and select **Search runs**. Both bounds are inclusive and apply to the run's start time in your local time zone.
+4. Double-click a result to open the run in Power Automate.
 
-The plugin uses the active XrmToolBox connection to list cloud flows and identify the Power Platform environment. It uses `DefaultAzureCredential` to authenticate to Power Automate; the interactive browser credential is enabled as a sign-in option.
+XrmToolBox uses its Dataverse connection to list flows. Run history requires a separate Power Automate token. If a browser sign-in opens, use a work account with access to the selected environment.
 
-### Build the NuGet package
+### Filter by trigger output
 
-From a Windows PowerShell terminal with the .NET 10 SDK installed, run:
+The left-hand **Filter by trigger output** panel appears after the plugin loads filterable fields from the returned runs.
+
+1. Use **Find a field** to locate a trigger field by label or path.
+2. Select the field and choose a **Match rule**. **Contains** searches part of a value. **Equals** matches the full value. Both ignore case.
+3. Enter a **Search value** and select **Add filter**. For a record GUID, choose the field that holds the ID and use **Equals**.
+4. Add more conditions as needed. A run must match every condition. Use **Remove selected** or **Clear all** to broaden the results again.
+
+Fields depend on the trigger and the outputs available for the selected runs. If none are available, the results still show the run history for the selected time range.
+
+## Use the command-line app
+
+Install the .NET 10 SDK and run this command from the repository root.
 
 ```powershell
+dotnet run --project .\DynamicTouch.PaFlowSearch -f net10.0
+```
+
+Sign in in your browser, then choose an environment and cloud flow. Enter the Dataverse record GUID and both local start-time bounds, such as `2026-01-01 00:00` and `2026-01-31 23:59`. The app searches for the GUID in the trigger output and lets you open a matching run in your browser.
+
+Use `--tenant-id` after `--` to target a specific Microsoft Entra tenant. Supply both `--environment-id` and `--dataverse-url` to skip environment selection.
+
+## Build and package
+
+From the repository root on Windows with the .NET 10 SDK installed, run:
+
+```powershell
+dotnet build .\DynamicTouch.PaFlowSearch.slnx --configuration Release
 .\package-xrmtoolbox.ps1
 ```
 
-The package is written to:
-
-```text
-artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.9.nupkg
-```
-
-For local testing, extract the package and copy its `lib/net48/Plugins` contents into the `Plugins` folder of a separate XrmToolBox installation. Keep the nested `DynamicTouch.PaFlowSearch.XrmToolBox` dependency folder beside the plugin DLL. Restart XrmToolBox and connect to Dataverse.
-
-In the plugin:
-
-1. Select a flow type and cloud flow.
-2. Set both **From** and **To**. These bounds use your local time and apply to the run start time.
-3. Select **Search flow runs**.
-4. Optionally add trigger-output field filters. Choose a field, select **Contains** or **Equals**, and enter a value.
-5. Double-click a run to open it in Power Automate.
-
-The trigger fields available for filtering depend on the selected flow and the returned runs. Some runs may not expose trigger output.
-
-See [PACKAGING.md](PACKAGING.md) for additional package testing notes.
-
-## Command-line application
-
-The command-line app uses an interactive browser sign-in. It asks you to select an environment, a cloud flow, a record ID, and a run start-time range. Matching runs are listed; selecting one opens it in your browser.
-
-Run it from the repository root:
-
-```powershell
-dotnet run --project DynamicTouch.PaFlowSearch
-```
-
-You can supply the environment ID and Dataverse URL to skip the environment selection and URL prompts:
-
-```powershell
-dotnet run --project DynamicTouch.PaFlowSearch -- --tenant-id <tenant-id> --environment-id <environment-id> --dataverse-url https://<organization>.crm.dynamics.com
-```
-
-The record ID is a GUID. Enter the start and end bounds in your local time, for example `2026-01-01 00:00` and `2026-01-31 23:59`.
-
-## Build from source
-
-Build the projects from the repository root:
-
-```powershell
-dotnet build DynamicTouch.PaFlowSearch.slnx --configuration Release
-```
-
-## Repository layout
-
-- `DynamicTouch.PaFlowSearch/` — shared search logic and command-line app.
-- `DynamicTouch.PaFlowSearch.XrmToolBox/` — XrmToolBox plugin.
-- `package-xrmtoolbox.ps1` — builds and packages the plugin.
-- `PACKAGING.md` — local package installation and testing notes.
+The packaging script writes `artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.9.nupkg`. The plugin targets .NET Framework 4.8 and the command-line app targets .NET 10. For package layout and deployment checks, see [PACKAGING.md](PACKAGING.md).
 
 ## License
 
-This project is released under the MIT License. See [LICENSE](LICENSE).
+[MIT](LICENSE)
