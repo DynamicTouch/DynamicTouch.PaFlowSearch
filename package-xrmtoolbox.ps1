@@ -70,6 +70,8 @@ if (-not (Test-Path $licenseSource)) {
 }
 Copy-Item $licenseSource (Join-Path $stageDirectory "LICENSE")
 
+Copy-Item -LiteralPath (Join-Path $repoRoot "README.md") -Destination $stageDirectory
+
 New-Item $artifactDirectory -ItemType Directory -Force | Out-Null
 dotnet pack $pluginProject --configuration $Configuration --no-build --output $artifactDirectory `
     "-p:NuspecFile=$nuspecPath" "-p:NuspecBasePath=$stageDirectory"
