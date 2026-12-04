@@ -15,10 +15,10 @@ Use XrmToolBox 1.2025.10.74 or newer and a Microsoft work account with access to
 
 1. Open **Power Automate Run History** and connect XrmToolBox to the target Dataverse environment. Cloud flows load automatically from the active connection.
 2. Select a **Cloud flow**. Use **Flow type** to narrow the list to **Automated**, **Scheduled**, or **Instant** flows.
-3. Enable **From** and **To**, set both date and time values, and select **Search runs**. Both bounds are inclusive and apply to the run's start time in your local time zone.
+3. Review **From** and **To** in **Search criteria**, then select **Search runs** in the toolbar. By default, the range starts yesterday at midnight and ends at the current time. Both bounds are inclusive and apply to the run's start time in your local time zone.
 4. Double-click a result to open the run in Power Automate.
 
-XrmToolBox uses its Dataverse connection to list flows. Run history requires a separate Power Automate token. If a browser sign-in opens, use a work account with access to the selected environment.
+XrmToolBox uses its Dataverse connection to list flows. Run history requires a separate Power Automate token. Select **Sign in to Power Automate** and sign in in your browser with a work account that has access to the selected environment.
 
 ### Filter by trigger output
 
@@ -52,7 +52,7 @@ dotnet build .\DynamicTouch.PaFlowSearch.slnx --configuration Release
 .\package-xrmtoolbox.ps1
 ```
 
-The packaging script writes `artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.9.nupkg`. The plugin targets .NET Framework 4.8 and the command-line app targets .NET 10. For package layout and deployment checks, see [PACKAGING.md](PACKAGING.md).
+The packaging script writes `artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.12.nupkg`. The plugin targets .NET Framework 4.8 and the command-line app targets .NET 10. For package layout and deployment checks, see [PACKAGING.md](PACKAGING.md).
 
 ## License
 

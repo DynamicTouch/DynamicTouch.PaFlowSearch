@@ -2,7 +2,7 @@
 <package>
   <metadata>
     <id>DynamicTouch.PaFlowSearch.XrmToolBox</id>
-    <version>1.0.9</version>
+    <version>1.0.12</version>
     <title>Power Automate Run History</title>
     <authors>DynamicTouch</authors>
     <owners>DynamicTouch</owners>
@@ -10,12 +10,11 @@
     <license type="expression">MIT</license>
     <projectUrl>https://github.com/DynamicTouch/DynamicTouch.PaFlowSearch</projectUrl>
     <iconUrl>https://raw.githubusercontent.com/DynamicTouch/DynamicTouch.PaFlowSearch/main/assets/pa-flow-search.png</iconUrl>
-    <icon>icon.png</icon>
     <readme>README.md</readme>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>Find runs of a selected cloud flow within a time range by run start time.</description>
     <summary>Find flow runs for a Dataverse record.</summary>
-    <releaseNotes>Version 1.0.9: Initial public release. Search cloud flow runs by start time and filter results using trigger output.</releaseNotes>
+    <releaseNotes>Version 1.0.12: Group search criteria below a toolbar and default the time range to yesterday through now.</releaseNotes>
     <tags>XrmToolBox Dataverse PowerAutomate FlowRuns</tags>
     <dependencies>
       <dependency id="XrmToolBox" version="1.2025.10.74" />

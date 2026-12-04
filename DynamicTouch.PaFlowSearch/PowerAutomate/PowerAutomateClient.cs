@@ -8,7 +8,7 @@ using System.Text.Json;
 
 public sealed class PowerAutomateClient
 {
-    private const string FlowScope =
+    public const string FlowScope =
         "https://service.flow.microsoft.com/.default";
 
     private const string ApiVersion = "2016-11-01";

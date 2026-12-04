@@ -1,3 +1,4 @@
+using Azure.Core;
 using Azure.Identity;
 using McTools.Xrm.Connection;
 using IOrganizationService = Microsoft.Xrm.Sdk.IOrganizationService;
@@ -32,25 +33,26 @@ public sealed class PaFlowSearchControl : PluginControlBase
     private readonly TriggerOutputFilterPanel _filterPanel = new() { Visible = false };
     private readonly ColumnStyle _filterColumn = new(SizeType.Absolute, 0);
 
-    private readonly DateTimePicker _fromDate = CreateDateTimePicker();
+    private readonly DateTimePicker _fromDate;
 
-    private readonly DateTimePicker _toDate = CreateDateTimePicker();
+    private readonly DateTimePicker _toDate;
 
     private readonly Label _fromLabel = new()
     {
-        Text = "From (required)",
+        Text = "From (local time)",
         AutoSize = true,
         Margin = new Padding(0, 7, 4, 0)
     };
 
     private readonly Label _toLabel = new()
     {
-        Text = "To (required)",
+        Text = "To (local time)",
         AutoSize = true,
-        Margin = new Padding(12, 7, 4, 0)
+        Margin = new Padding(0, 7, 4, 0)
     };
 
-    private readonly Button _searchRuns = new() { Text = "Search runs", AutoSize = true };
+    private readonly ToolStripButton _signIn = new("Sign in to Power Automate");
+    private readonly ToolStripButton _searchRuns = new("Search runs");
 
     private readonly DataGridView _runsGrid = new()
     {
@@ -82,6 +84,8 @@ public sealed class PaFlowSearchControl : PluginControlBase
     };
 
     private IOrganizationService? _flowsService;
+    private bool _signingIn;
+    private (string EnvironmentId, InteractiveBrowserCredential Credential)? _powerAutomateSession;
     private bool _loadingFlows;
     private bool _searchingRuns;
     private bool _loadingAttributes;
@@ -93,6 +97,9 @@ public sealed class PaFlowSearchControl : PluginControlBase
 
     public PaFlowSearchControl()
     {
+        var now = DateTime.Now;
+        _fromDate = CreateDateTimePicker(now.Date.AddDays(-1));
+        _toDate = CreateDateTimePicker(now);
         _runsGrid.DataSource = _visibleRuns;
         _runsGrid.CellDoubleClick += OpenRun;
         _filterPanel.FiltersChanged += (_, _) => RefreshVisibleRuns();
@@ -105,6 +112,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
         _fromDate.ValueChanged += (_, _) => UpdateSearchAvailability();
         _toDate.ValueChanged += (_, _) => UpdateSearchAvailability();
         _flowPicker.SelectedIndexChanged += (_, _) => UpdateSearchAvailability();
+        _signIn.Click += (_, _) => ExecuteMethod(SignInToPowerAutomate);
         _searchRuns.Click += (_, _) => ExecuteMethod(SearchRuns);
         UpdateSearchAvailability();
         Load += (_, _) => ExecuteMethod(LoadFlows);
@@ -116,18 +124,23 @@ public sealed class PaFlowSearchControl : PluginControlBase
         string actionName,
         object parameter)
     {
+        if (!ReferenceEquals(Service, newService))
+        {
+            _powerAutomateSession = null;
+        }
         base.UpdateConnection(newService, detail, actionName, parameter);
         LoadFlows();
         UpdateSearchAvailability();
     }
 
-    private static DateTimePicker CreateDateTimePicker() =>
+    private static DateTimePicker CreateDateTimePicker(DateTime value) =>
         new()
         {
             Format = DateTimePickerFormat.Custom,
             CustomFormat = "yyyy-MM-dd HH:mm",
             ShowCheckBox = true,
-            Checked = false,
+            Value = value,
+            Checked = true,
             Width = 180
         };
 
@@ -137,61 +150,57 @@ public sealed class PaFlowSearchControl : PluginControlBase
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
+            RowCount = 5,
             Padding = new Padding(8)
         };
 
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var flowRow = CreateFormRow("Cloud flow", _flowPicker);
-
-        var dateRow = new FlowLayoutPanel
+        var toolbar = new ToolStrip
         {
             Dock = DockStyle.Fill,
-            AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false
+            GripStyle = ToolStripGripStyle.Hidden,
+            AccessibleName = "Flow run actions"
         };
-        dateRow.Controls.Add(new Label
-        {
-            Text = "Run start time (local)",
-            AutoSize = true,
-            Margin = new Padding(0, 7, 12, 0)
-        });
-        dateRow.Controls.Add(_fromLabel);
-        dateRow.Controls.Add(_fromDate);
-        dateRow.Controls.Add(_toLabel);
-        dateRow.Controls.Add(_toDate);
+        toolbar.Items.AddRange([_signIn, _searchRuns]);
 
-        var actions = new FlowLayoutPanel
+        var selection = new GroupBox
         {
+            Text = "Search criteria",
             Dock = DockStyle.Fill,
             AutoSize = true,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8)
         };
+        var criteria = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink
+        };
+        criteria.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        criteria.Controls.Add(CreateFormRow("Flow type", _flowKind), 0, 0);
+        criteria.Controls.Add(CreateFormRow("Cloud flow", _flowPicker), 0, 1);
+        criteria.Controls.Add(CreateFormRow(_fromLabel, _fromDate), 0, 2);
+        criteria.Controls.Add(CreateFormRow(_toLabel, _toDate), 0, 3);
+        selection.Controls.Add(criteria);
 
-        actions.Controls.Add(_searchRuns);
-
-        layout.Controls.Add(actions, 0, 0);
-        layout.Controls.Add(CreateFormRow("Flow type", _flowKind), 0, 1);
-        layout.Controls.Add(flowRow, 0, 2);
-        layout.Controls.Add(dateRow, 0, 3);
+        layout.Controls.Add(toolbar, 0, 0);
+        layout.Controls.Add(selection, 0, 1);
         var results = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
         results.ColumnStyles.Add(_filterColumn);
         results.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         results.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         results.Controls.Add(_filterPanel, 0, 0);
         results.Controls.Add(_runsGrid, 1, 0);
-        layout.Controls.Add(results, 0, 4);
-        layout.Controls.Add(_progressBar, 0, 5);
-        layout.Controls.Add(_status, 0, 6);
+        layout.Controls.Add(results, 0, 2);
+        layout.Controls.Add(_progressBar, 0, 3);
+        layout.Controls.Add(_status, 0, 4);
         Controls.Add(layout);
     }
 
@@ -200,18 +209,26 @@ public sealed class PaFlowSearchControl : PluginControlBase
         var datesReversed = _fromDate.Checked && _toDate.Checked && _fromDate.Value > _toDate.Value;
         _fromLabel.BackColor = !_fromDate.Checked || datesReversed ? Color.MistyRose : Color.Transparent;
         _toLabel.BackColor = !_toDate.Checked || datesReversed ? Color.MistyRose : Color.Transparent;
-        _toLabel.Text = datesReversed ? "To (must be on or after From)" : "To (required)";
+        _toLabel.Text = datesReversed ? "To (must be on or after From)" : "To (local time)";
 
-        var busy = _loadingFlows || _searchingRuns || _loadingAttributes;
+        var busy = _loadingFlows || _signingIn || _searchingRuns || _loadingAttributes;
         _flowKind.Enabled = !busy;
+        _signIn.Enabled = !busy && Service is not null && ConnectionDetail is not null;
+        _signIn.Text = _powerAutomateSession is null
+            ? "Sign in to Power Automate"
+            : "Sign in again";
         _searchRuns.Enabled = !busy &&
+            _powerAutomateSession.HasValue &&
             Service is not null &&
             ReferenceEquals(Service, _flowsService) &&
             _flowPicker.SelectedItem is DataverseCloudFlow &&
             _fromDate.Checked && _toDate.Checked && !datesReversed;
     }
 
-    private static TableLayoutPanel CreateFormRow(string label, Control input)
+    private static TableLayoutPanel CreateFormRow(string label, Control input) =>
+        CreateFormRow(new Label { Text = label, AutoSize = true }, input);
+
+    private static TableLayoutPanel CreateFormRow(Label label, Control input)
     {
         var row = new TableLayoutPanel
         {
@@ -221,12 +238,8 @@ public sealed class PaFlowSearchControl : PluginControlBase
         };
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 155));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        row.Controls.Add(new Label
-        {
-            Text = label,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft
-        }, 0, 0);
+        label.Anchor = AnchorStyles.Left;
+        row.Controls.Add(label, 0, 0);
         row.Controls.Add(input, 1, 0);
         return row;
     }
@@ -234,7 +247,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
     private void LoadFlows()
     {
         var organizationService = Service;
-        if (organizationService is null || _loadingFlows || _searchingRuns || _loadingAttributes ||
+        if (organizationService is null || _loadingFlows || _signingIn || _searchingRuns || _loadingAttributes ||
             ReferenceEquals(_flowsService, organizationService))
         {
             return;
@@ -306,6 +319,81 @@ public sealed class PaFlowSearchControl : PluginControlBase
         UpdateSearchAvailability();
     }
 
+    private void SignInToPowerAutomate()
+    {
+        if (!_signIn.Enabled || Service is not { } organizationService ||
+            ConnectionDetail is not { } connection)
+        {
+            return;
+        }
+
+        var connectionEnvironmentId = connection.EnvironmentId;
+        var connectionTenantId = connection.TenantId;
+        _signingIn = true;
+        UpdateSearchAvailability();
+        _status.Text = "Complete Microsoft sign-in in your browser.";
+
+        WorkAsync(new WorkAsyncInfo
+        {
+            Message = "Signing in to Power Automate...",
+            Work = (_, args) =>
+            {
+                var environmentId = ParseEnvironmentId(connectionEnvironmentId);
+                var tenantId = connectionTenantId;
+                if (environmentId is null || tenantId == Guid.Empty)
+                {
+                    using var dataverse = new DataverseWorkflowClient(organizationService);
+                    var organization = dataverse.GetCurrentOrganizationIds();
+                    environmentId ??= ParseEnvironmentId(organization.EnvironmentId);
+                    if (tenantId == Guid.Empty)
+                    {
+                        Guid.TryParse(organization.TenantId, out tenantId);
+                    }
+                }
+
+                if (environmentId is null)
+                {
+                    throw new InvalidOperationException(
+                        "Dataverse did not return a Power Platform environment ID for this connection.");
+                }
+
+                var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
+                {
+                    TenantId = tenantId == Guid.Empty ? "organizations" : tenantId.ToString(),
+                    DisableAutomaticAuthentication = true
+                });
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+                credential.AuthenticateAsync(
+                    new TokenRequestContext([PowerAutomateClient.FlowScope]), timeout.Token)
+                    .GetAwaiter()
+                    .GetResult();
+                args.Result = (environmentId, credential);
+            },
+            PostWorkCallBack = args =>
+            {
+                _signingIn = false;
+                if (!ReferenceEquals(Service, organizationService))
+                {
+                    LoadFlows();
+                    UpdateSearchAvailability();
+                    return;
+                }
+
+                if (args.Error is not null)
+                {
+                    UpdateSearchAvailability();
+                    _status.Text = "Power Automate sign-in did not complete.";
+                    ShowErrorDialog(args.Error, "Sign in to Power Automate");
+                    return;
+                }
+
+                _powerAutomateSession = ((string, InteractiveBrowserCredential))args.Result;
+                UpdateSearchAvailability();
+                _status.Text = "Signed in to Power Automate.";
+            }
+        });
+    }
+
     private void SearchRuns()
     {
         if (_loadingFlows || _searchingRuns || _loadingAttributes)
@@ -319,10 +407,9 @@ public sealed class PaFlowSearchControl : PluginControlBase
             return;
         }
 
-        var connection = ConnectionDetail;
-        if (connection is null)
+        if (_powerAutomateSession is not { } session)
         {
-            _status.Text = "Connect XrmToolBox to a Dataverse environment.";
+            _status.Text = "Sign in to Power Automate first.";
             return;
         }
 
@@ -340,8 +427,6 @@ public sealed class PaFlowSearchControl : PluginControlBase
             return;
         }
 
-        var connectionEnvironmentId = connection.EnvironmentId;
-        var connectionTenantId = connection.TenantId;
         var organizationService = Service;
 
         ClearResults();
@@ -355,40 +440,13 @@ public sealed class PaFlowSearchControl : PluginControlBase
             Message = "Search flow runs...",
             Work = (_, args) =>
             {
-                using var dataverse = new DataverseWorkflowClient(organizationService);
-                var environmentId = ParseEnvironmentId(connectionEnvironmentId);
-                var tenantId = connectionTenantId;
-                if (environmentId is null || tenantId == Guid.Empty)
-                {
-                    var organization = dataverse.GetCurrentOrganizationIds();
-                    environmentId ??= ParseEnvironmentId(organization.EnvironmentId);
-                    if (tenantId == Guid.Empty)
-                    {
-                        Guid.TryParse(organization.TenantId, out tenantId);
-                    }
-                }
-
-                if (environmentId is null)
-                {
-                    throw new InvalidOperationException(
-                        "Dataverse did not return a Power Platform environment ID for this connection.");
-                }
-
                 using var httpClient = new HttpClient();
-                var credential = new DefaultAzureCredential(
-                    new DefaultAzureCredentialOptions
-                    {
-                        TenantId = tenantId == Guid.Empty ? "organizations" : tenantId.ToString(),
-                        ExcludeInteractiveBrowserCredential = false
-                    });
                 var powerAutomate = new PowerAutomateClient(
-                    new Uri("https://api.flow.microsoft.com/"), credential, httpClient);
-                var runs = powerAutomate.GetFlowRunsAsync(
-                        environmentId, flow.WorkflowId, from: from, to: to)
+                    new Uri("https://api.flow.microsoft.com/"), session.Credential, httpClient);
+                args.Result = powerAutomate.GetFlowRunsAsync(
+                        session.EnvironmentId, flow.WorkflowId, from: from, to: to)
                     .GetAwaiter()
                     .GetResult();
-
-                args.Result = (environmentId, runs);
             },
             PostWorkCallBack = args =>
             {
@@ -402,6 +460,14 @@ public sealed class PaFlowSearchControl : PluginControlBase
                 }
 
                 UpdateSearchAvailability();
+                if (args.Error is AuthenticationRequiredException)
+                {
+                    _powerAutomateSession = null;
+                    UpdateSearchAvailability();
+                    _status.Text = "Sign in to Power Automate again to continue.";
+                    return;
+                }
+
                 if (args.Error is not null)
                 {
                     _status.Text = "Could not load flow runs.";
@@ -409,8 +475,8 @@ public sealed class PaFlowSearchControl : PluginControlBase
                     return;
                 }
 
-                var (environmentId, runs) = ((string, IReadOnlyList<PowerAutomateFlowRun>))args.Result;
-                _searchedFlow = (environmentId, flow.WorkflowId);
+                var runs = (IReadOnlyList<PowerAutomateFlowRun>)args.Result;
+                _searchedFlow = (session.EnvironmentId, flow.WorkflowId);
                 _foundRuns = runs;
                 RefreshVisibleRuns();
                 LoadTriggerAttributes();
