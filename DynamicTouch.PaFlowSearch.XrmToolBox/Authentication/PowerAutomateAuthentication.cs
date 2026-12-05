@@ -43,7 +43,16 @@ internal sealed class PowerAutomateAuthentication
         }
         catch (MsalUiRequiredException ex)
         {
-            throw new InvalidOperationException("Your Power Automate session requires interaction. Select Sign in again.", ex);
+            throw new PowerAutomateReauthenticationRequiredException("Your Power Automate session requires interaction. Select Sign in again.", ex);
         }
+    }
+}
+
+/// <summary>Indicates that Power Automate needs an interactive sign-in again.</summary>
+internal sealed class PowerAutomateReauthenticationRequiredException : Exception
+{
+    internal PowerAutomateReauthenticationRequiredException(string message, Exception innerException)
+        : base(message, innerException)
+    {
     }
 }

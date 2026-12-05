@@ -454,7 +454,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
                 }
 
                 UpdateSearchAvailability();
-                if (args.Error is AuthenticationRequiredException)
+                if (args.Error is PowerAutomateReauthenticationRequiredException)
                 {
                     _powerAutomateSession = null;
                     UpdateSearchAvailability();
