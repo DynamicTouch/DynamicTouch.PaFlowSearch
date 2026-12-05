@@ -18,7 +18,7 @@ Use XrmToolBox 1.2025.10.74 or newer and a Microsoft work account with access to
 3. Review **From** and **To** in **Search criteria**, then select **Search runs** in the toolbar. By default, the range starts yesterday at midnight and ends at the current time. Both bounds are inclusive and apply to the run's start time in your local time zone.
 4. Double-click a result to open the run in Power Automate.
 
-XrmToolBox uses its Dataverse connection to list flows. Run history requires a separate Power Automate token. Select **Sign in to Power Automate** and sign in in your browser with a work account that has access to the selected environment.
+XrmToolBox uses its Dataverse connection to list flows. Run history requires a separate Power Automate token. The plugin uses Microsoft Entra ID via its internalized MSAL library, so it does not depend on the MSAL version loaded by XrmToolBox. An optional organization-owned public client can be configured through the `PAFLOWSEARCH_CLIENT_ID` environment variable (delegated Power Automate permissions and `http://localhost` redirect URI). Tokens remain in the in-memory session cache. Select **Sign in to Power Automate** and sign in in your browser with a work account that has access to the selected environment.
 
 ### Filter by trigger output
 
@@ -52,7 +52,7 @@ dotnet build .\DynamicTouch.PaFlowSearch.slnx --configuration Release
 .\package-xrmtoolbox.ps1
 ```
 
-The packaging script writes `artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.12.nupkg`. The plugin targets .NET Framework 4.8 and the command-line app targets .NET 10. For package layout and deployment checks, see [PACKAGING.md](PACKAGING.md).
+The packaging script writes `artifacts/DynamicTouch.PaFlowSearch.XrmToolBox.1.0.13.nupkg`. The plugin targets .NET Framework 4.8 and the command-line app targets .NET 10. For package layout and deployment checks, see [PACKAGING.md](PACKAGING.md).
 
 ## License
 
