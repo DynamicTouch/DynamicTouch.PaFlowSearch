@@ -1,4 +1,6 @@
+#if NET10_0
 using Azure.Core;
+#endif
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
@@ -19,18 +21,31 @@ public sealed class PowerAutomateClient
     };
 
     private readonly Uri _apiBaseUrl;
-    private readonly TokenCredential _credential;
+    private readonly Func<CancellationToken, Task<string>> _getAccessToken;
     private readonly HttpClient _httpClient;
 
     public PowerAutomateClient(
         Uri apiBaseUrl,
-        TokenCredential credential,
+        Func<CancellationToken, Task<string>> getAccessToken,
         HttpClient httpClient)
     {
         _apiBaseUrl = apiBaseUrl;
-        _credential = credential;
+        _getAccessToken = getAccessToken ?? throw new ArgumentNullException(nameof(getAccessToken));
         _httpClient = httpClient;
     }
+
+#if NET10_0
+    public PowerAutomateClient(
+        Uri apiBaseUrl,
+        TokenCredential credential,
+        HttpClient httpClient)
+        : this(apiBaseUrl, async cancellationToken =>
+            (await credential.GetTokenAsync(
+                new TokenRequestContext([FlowScope]), cancellationToken)).Token,
+            httpClient)
+    {
+    }
+#endif
 
     public async Task<IReadOnlyList<PowerAutomateEnvironment>>
         GetEnvironmentsAsync(
@@ -164,9 +179,7 @@ public sealed class PowerAutomateClient
         string requestPath,
         CancellationToken cancellationToken)
     {
-        var token = await _credential.GetTokenAsync(
-            new TokenRequestContext([FlowScope]),
-            cancellationToken);
+        var token = await _getAccessToken(cancellationToken);
 
         var requestUri = Uri.TryCreate(
             requestPath,
@@ -180,7 +193,7 @@ public sealed class PowerAutomateClient
             requestUri);
 
         request.Headers.Authorization =
-            new AuthenticationHeaderValue("Bearer", token.Token);
+            new AuthenticationHeaderValue("Bearer", token);
 
         using var response = await _httpClient.SendAsync(
             request,
