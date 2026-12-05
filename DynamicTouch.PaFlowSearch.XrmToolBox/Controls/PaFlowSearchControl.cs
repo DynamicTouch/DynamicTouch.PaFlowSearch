@@ -1,5 +1,3 @@
-using Azure.Core;
-using Azure.Identity;
 using McTools.Xrm.Connection;
 using IOrganizationService = Microsoft.Xrm.Sdk.IOrganizationService;
 using System.ComponentModel;
@@ -85,7 +83,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
 
     private IOrganizationService? _flowsService;
     private bool _signingIn;
-    private (string EnvironmentId, InteractiveBrowserCredential Credential)? _powerAutomateSession;
+    private (string EnvironmentId, PowerAutomateAuthentication Credential)? _powerAutomateSession;
     private bool _loadingFlows;
     private bool _searchingRuns;
     private bool _loadingAttributes;
@@ -357,14 +355,10 @@ public sealed class PaFlowSearchControl : PluginControlBase
                         "Dataverse did not return a Power Platform environment ID for this connection.");
                 }
 
-                var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
-                {
-                    TenantId = tenantId == Guid.Empty ? "organizations" : tenantId.ToString(),
-                    DisableAutomaticAuthentication = true
-                });
+                var credential = new PowerAutomateAuthentication(
+                    tenantId == Guid.Empty ? "organizations" : tenantId.ToString());
                 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-                credential.AuthenticateAsync(
-                    new TokenRequestContext([PowerAutomateClient.FlowScope]), timeout.Token)
+                credential.SignInAsync(timeout.Token)
                     .GetAwaiter()
                     .GetResult();
                 args.Result = (environmentId, credential);
@@ -387,7 +381,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
                     return;
                 }
 
-                _powerAutomateSession = ((string, InteractiveBrowserCredential))args.Result;
+                _powerAutomateSession = ((string, PowerAutomateAuthentication))args.Result;
                 UpdateSearchAvailability();
                 _status.Text = "Signed in to Power Automate.";
             }
@@ -442,7 +436,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
             {
                 using var httpClient = new HttpClient();
                 var powerAutomate = new PowerAutomateClient(
-                    new Uri("https://api.flow.microsoft.com/"), session.Credential, httpClient);
+                    new Uri("https://api.flow.microsoft.com/"), session.Credential.GetAccessTokenAsync, httpClient);
                 args.Result = powerAutomate.GetFlowRunsAsync(
                         session.EnvironmentId, flow.WorkflowId, from: from, to: to)
                     .GetAwaiter()
@@ -460,7 +454,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
                 }
 
                 UpdateSearchAvailability();
-                if (args.Error is AuthenticationRequiredException)
+                if (args.Error is PowerAutomateReauthenticationRequiredException)
                 {
                     _powerAutomateSession = null;
                     UpdateSearchAvailability();

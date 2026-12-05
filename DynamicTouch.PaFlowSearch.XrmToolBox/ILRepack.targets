@@ -1,0 +1,16 @@
+<Project>
+  <!-- Do not merge any Dataverse SDK or XrmToolBox host assemblies. -->
+  <Target Name="ILRepacker" AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(IsCrossTargetingBuild)' != 'true'">
+    <ItemGroup>
+      <InputAssemblies Include="$(TargetPath)" />
+      <InputAssemblies Include="$(TargetDir)Microsoft.Identity.Client.dll" />
+      <InputAssemblies Include="$(TargetDir)Microsoft.IdentityModel.Abstractions.dll" />
+    </ItemGroup>
+    <ILRepack InputAssemblies="@(InputAssemblies)"
+              Internalize="true"
+              TargetKind="Dll"
+              LibraryPath="$(TargetDir);@(ReferencePath->'%(RootDir)%(Directory)')"
+              OutputFile="$(TargetPath)" />
+  </Target>
+</Project>
