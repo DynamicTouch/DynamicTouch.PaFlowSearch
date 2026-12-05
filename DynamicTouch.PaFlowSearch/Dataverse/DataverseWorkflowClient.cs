@@ -1,13 +1,17 @@
+#if NET10_0
 using Azure.Core;
-using Microsoft.Crm.Sdk.Messages;
 using Microsoft.PowerPlatform.Dataverse.Client;
+#endif
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 
 public sealed class DataverseWorkflowClient : IDisposable
 {
     private readonly IOrganizationService _organizationService;
-    private readonly ServiceClient? _ownedServiceClient;
+    private readonly IDisposable? _ownedServiceClient;
+
+#if NET10_0
 
     public DataverseWorkflowClient(
         Uri dataverseUrl,
@@ -36,6 +40,8 @@ public sealed class DataverseWorkflowClient : IDisposable
         _ownedServiceClient = serviceClient;
         _organizationService = serviceClient;
     }
+
+#endif
 
     public DataverseWorkflowClient(
         IOrganizationService organizationService)
