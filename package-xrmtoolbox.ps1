@@ -31,15 +31,28 @@ if (Test-Path $stageDirectory) {
 New-Item $dependencyDirectory -ItemType Directory -Force | Out-Null
 Copy-Item $pluginAssembly $pluginDirectory
 
+# The plugin must carry its own internalized MSAL types, never a competing standalone MSAL DLL.
+# Inspect references without invoking plugin code.
+$mergedAssembly = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($pluginAssembly))
+$unisolatedReferences = $mergedAssembly.GetReferencedAssemblies() | Where-Object {
+    $_.Name -in @("Microsoft.Identity.Client", "Microsoft.IdentityModel.Abstractions", "Azure.Identity", "Microsoft.PowerPlatform.Dataverse.Client")
+}
+if ($unisolatedReferences) {
+    throw "Plugin still has unisolated authentication references: $($unisolatedReferences.Name -join ', ')"
+}
+
 # XrmToolBox supplies its own Dataverse SDK and host assemblies.
 $hostProvidedAssemblies = @(
     "mscorlib", "netstandard", "System", "System.Core", "System.Data",
     "System.Drawing", "System.Net", "System.Net.Http", "System.Runtime",
     "System.Windows.Forms", "System.Xml", "System.Xml.Linq",
     "System.Configuration", "System.Security", "System.Management",
-    "Microsoft.Xrm.Sdk", "Microsoft.Crm.Sdk.Proxy"
+    "Microsoft.Xrm.Sdk", "Microsoft.Crm.Sdk.Proxy",
+    "Microsoft.Identity.Client", "Microsoft.IdentityModel.Abstractions",
+    "Azure.Identity", "Azure.Core", "Microsoft.PowerPlatform.Dataverse.Client"
 )
 $hostAssemblyPrefixes = @(
+    "Microsoft.Identity.Client.", "Microsoft.PowerPlatform.Dataverse.Client.",
     "Microsoft.Xrm.Sdk.", "Microsoft.Crm.Sdk.", "Microsoft.CrmSdk.", "Microsoft.Xrm.Tooling.",
     "XrmToolBox.", "McTools."
 )
