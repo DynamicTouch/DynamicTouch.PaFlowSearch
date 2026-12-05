@@ -2,7 +2,7 @@
 <package>
   <metadata>
     <id>DynamicTouch.PaFlowSearch.XrmToolBox</id>
-    <version>1.0.12</version>
+    <version>1.0.13</version>
     <title>Power Automate Run History</title>
     <authors>DynamicTouch</authors>
     <owners>DynamicTouch</owners>
@@ -14,7 +14,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>Find runs of a selected cloud flow within a time range by run start time.</description>
     <summary>Find flow runs for a Dataverse record.</summary>
-    <releaseNotes>Version 1.0.12: Group search criteria below a toolbar and default the time range to yesterday through now.</releaseNotes>
+    <releaseNotes>Version 1.0.13: Isolate Microsoft Entra authentication from XrmToolBox host MSAL assemblies and reuse the host Dataverse connection.</releaseNotes>
     <tags>XrmToolBox Dataverse PowerAutomate FlowRuns</tags>
     <dependencies>
       <dependency id="XrmToolBox" version="1.2025.10.74" />
