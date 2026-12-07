@@ -6,7 +6,7 @@ Build a local NuGet package from Windows with the .NET 10 SDK installed:
 .\package-xrmtoolbox.ps1
 ```
 
-The package is written to `artifacts\DynamicTouch.PaFlowSearch.XrmToolBox.1.0.12.nupkg`.
+The package is written to `artifacts\DynamicTouch.PaFlowSearch.XrmToolBox.1.0.14.nupkg`.
 
 For a local installation check, extract the `.nupkg` (it is a ZIP file) and copy the contents of `lib\net48\Plugins` to the `Plugins` directory of a separate XrmToolBox test installation. Keep the nested `DynamicTouch.PaFlowSearch.XrmToolBox` folder next to the plugin DLL; it contains the core library and private runtime dependencies. Restart XrmToolBox and verify that the plugin loads, that flow listing uses the active XrmToolBox connection, and that **Sign in to Power Automate** opens browser sign-in before enabling run search.
 

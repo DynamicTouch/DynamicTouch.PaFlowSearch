@@ -1,5 +1,4 @@
-using Azure.Core;
-using Azure.Identity;
+using Microsoft.Identity.Client;
 using McTools.Xrm.Connection;
 using IOrganizationService = Microsoft.Xrm.Sdk.IOrganizationService;
 using System.ComponentModel;
@@ -85,7 +84,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
 
     private IOrganizationService? _flowsService;
     private bool _signingIn;
-    private (string EnvironmentId, InteractiveBrowserCredential Credential)? _powerAutomateSession;
+    private (string EnvironmentId, MsalPowerAutomateCredential Credential)? _powerAutomateSession;
     private bool _loadingFlows;
     private bool _searchingRuns;
     private bool _loadingAttributes;
@@ -327,6 +326,15 @@ public sealed class PaFlowSearchControl : PluginControlBase
             return;
         }
 
+        var configuredClientId = Environment.GetEnvironmentVariable("PAFLOWSEARCH_CLIENT_ID");
+        var clientId = MsalPowerAutomateCredential.AzurePowerShellClientId;
+        if (!string.IsNullOrWhiteSpace(configuredClientId) &&
+            (!Guid.TryParse(configuredClientId, out clientId) || clientId == Guid.Empty))
+        {
+            _status.Text = "PAFLOWSEARCH_CLIENT_ID must be a valid Entra application client ID.";
+            return;
+        }
+
         var connectionEnvironmentId = connection.EnvironmentId;
         var connectionTenantId = connection.TenantId;
         _signingIn = true;
@@ -357,14 +365,9 @@ public sealed class PaFlowSearchControl : PluginControlBase
                         "Dataverse did not return a Power Platform environment ID for this connection.");
                 }
 
-                var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
-                {
-                    TenantId = tenantId == Guid.Empty ? "organizations" : tenantId.ToString(),
-                    DisableAutomaticAuthentication = true
-                });
                 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-                credential.AuthenticateAsync(
-                    new TokenRequestContext([PowerAutomateClient.FlowScope]), timeout.Token)
+                var credential = MsalPowerAutomateCredential.SignInAsync(
+                        clientId, tenantId == Guid.Empty ? "organizations" : tenantId.ToString(), timeout.Token)
                     .GetAwaiter()
                     .GetResult();
                 args.Result = (environmentId, credential);
@@ -387,7 +390,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
                     return;
                 }
 
-                _powerAutomateSession = ((string, InteractiveBrowserCredential))args.Result;
+                _powerAutomateSession = ((string, MsalPowerAutomateCredential))args.Result;
                 UpdateSearchAvailability();
                 _status.Text = "Signed in to Power Automate.";
             }
@@ -460,7 +463,7 @@ public sealed class PaFlowSearchControl : PluginControlBase
                 }
 
                 UpdateSearchAvailability();
-                if (args.Error is AuthenticationRequiredException)
+                if (args.Error is MsalUiRequiredException)
                 {
                     _powerAutomateSession = null;
                     UpdateSearchAvailability();
